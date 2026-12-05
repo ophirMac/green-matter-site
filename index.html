@@ -217,6 +217,28 @@ button:disabled{cursor:default;opacity:.45}
 .cfoot{display:grid;gap:12px;padding:18px 0 24px}
 .sub{display:flex;justify-content:space-between;font-size:19px;font-weight:700}
 .cfoot .m{margin:0;color:var(--mute)}
+/* checkout */
+.co{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:18px;padding:8px 0 28px}
+.co[hidden]{display:none}
+.co .back{align-self:flex-start;color:var(--mute)}
+.cosum{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--ln)}
+.cosum dt,.cosum dd{margin:0;padding:9px 0;border-bottom:1px solid var(--ln)}
+.cosum dd{text-align:right}
+.cosum .tot{font-weight:700;font-size:17px}
+.cfoot[hidden],.items[hidden]{display:none}
+.colines{margin:0;padding:0;list-style:none;color:var(--mute)}
+.colines li{padding:2px 0}
+.fld{display:grid;gap:6px}
+.fld label{color:var(--mute)}
+.fld input,.fld textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:color-mix(in srgb,var(--paper) 35%,transparent);border:1px solid var(--ln);border-radius:0;padding:11px 12px;min-height:44px}
+.fld textarea{min-height:72px;resize:vertical}
+.fld input:focus-visible,.fld textarea:focus-visible{outline:1px solid currentColor;outline-offset:2px}
+.fld [aria-invalid=true]{border-color:currentColor;border-width:2px}
+.costeps{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.costeps p{margin:6px 0 0;color:var(--mute)}
+.costeps b{color:var(--fg);font-weight:500}
+.coerr{margin:0;font-weight:700}
+.coerr:empty{display:none}
 
 /* cursor */
 .cur{position:fixed;left:0;top:0;z-index:70;width:84px;height:84px;margin:-42px 0 0 -42px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;pointer-events:none;opacity:0;scale:.15;transition:opacity .5s var(--ease),scale .8s var(--ease)}
@@ -342,12 +364,27 @@ button:disabled{cursor:default;opacity:.45}
 <aside class="cart f-cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cTitle" inert>
   <div class="chead"><h2 id="cTitle">Cart</h2><button class="m" id="cClose">Close</button></div>
   <ul class="items" id="items"></ul>
-  <div class="cfoot">
+  <div class="cfoot" id="cfoot">
     <div class="sub"><span>Subtotal</span><span id="sub">₪0</span></div>
-    <p class="m">Shipping is calculated at checkout.</p>
+    <p class="m" id="shipNote"></p>
     <button class="add big m" id="checkout"><span id="coL">Checkout</span><span aria-hidden="true">→</span></button>
-    <p class="m" id="coMsg" role="status"></p>
   </div>
+  <form class="co" id="co" hidden novalidate aria-label="Checkout">
+    <button type="button" class="link back m" id="coBack">← Back to cart</button>
+    <p class="m" style="margin:0">Order <span class="nc" id="coNo"></span></p>
+    <ul class="colines m nc" id="coLines"></ul>
+    <dl class="cosum m" id="coSum"></dl>
+    <div class="fld"><label class="m" for="fName">Full name</label><input id="fName" name="name" autocomplete="name" required></div>
+    <div class="fld"><label class="m" for="fPhone">Phone</label><input id="fPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required></div>
+    <div class="fld"><label class="m" for="fAddr">Street and number</label><input id="fAddr" name="address" autocomplete="street-address" required></div>
+    <div class="fld"><label class="m" for="fCity">City</label><input id="fCity" name="city" autocomplete="address-level2" required></div>
+    <div class="fld"><label class="m" for="fNote">Note (optional)</label><textarea id="fNote" name="note" rows="2"></textarea></div>
+    <p class="coerr m" id="coErr" role="alert"></p>
+    <ol class="costeps">
+      <li><button type="button" class="add big m" id="coSend"><span>1 · Send order</span><span aria-hidden="true">→</span></button><p class="m" id="coSendHint"></p></li>
+      <li><button type="button" class="add big m" id="coPay"><span>2 · Pay <span class="nc" id="coPayAmt"></span> with PayBox</span><span aria-hidden="true">→</span></button><p class="m">In PayBox, enter <b class="nc" id="coPayAmt2"></b> and write <b class="nc" id="coNo2"></b> in the payment note. We start printing once the payment arrives.</p></li>
+    </ol>
+  </form>
 </aside>
 
 <div class="cur m" id="cur" aria-hidden="true"><span id="curL"></span></div>
@@ -360,6 +397,17 @@ button:disabled{cursor:default;opacity:.45}
 /* ═══════════════════════ Edit the shop here ═══════════════════════ */
 
 const CURRENCY = 'ILS';   // ISO code: 'ILS', 'EUR', 'USD' …
+
+/* Checkout: the customer sends their order to you, then pays with PayBox.
+   Replace the PLACEHOLDER values. Until they are replaced, the checkout buttons
+   say "opens soon" instead of sending anyone anywhere.                           */
+const ORDER = {
+  paybox:   'https://links.payboxapp.com/PLACEHOLDER',  // your PayBox payment link
+  sendBy:   'whatsapp',          // 'whatsapp' or 'email': how order details reach you
+  whatsapp: 'PLACEHOLDER',       // your number, international format, digits only, e.g. 972501234567
+  email:    'PLACEHOLDER',       // used when sendBy is 'email'
+  shipping: 25,                  // shipping price per order (0 = free)
+};
 
 /* Planter colours customers can pick. The hex codes live in the COLOURS block at the top
    of the <style> (css: which variable to use). Add a line here to offer another colour. */
@@ -507,7 +555,7 @@ addEventListener('keydown', e => {
   if (!stack.length) return;
   if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
   if (e.key !== 'Tab') return;
-  const f = $$('button:not([disabled]):not([hidden]), a[href]', stack.at(-1).el).filter(x => x.offsetParent !== null);
+  const f = $$('button:not([disabled]):not([hidden]), a[href], input, textarea', stack.at(-1).el).filter(x => x.offsetParent !== null);
   if (!f.length) return;
   if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); }
   else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
@@ -561,7 +609,7 @@ detail.addEventListener('click', e => {
   else if (b.id === 'dPlus') { dQty = Math.min(99, dQty + 1); updDetail(); }
   else if (b.id === 'dAdd') { addToCart(dId, s.size, s.color, dQty); flash(b, $('#dAddL'), 'Add to cart'); }
   else if (b.id === 'dClose') closeModal();
-  else if (b.id === 'dCart') openModal(cartEl, b, $('#cClose'));
+  else if (b.id === 'dCart') openCart(b);
   else if (b.id === 'dPair') { const id = byId.get(dId).pairs; stack.pop(); detail.classList.remove('open'); openDetail(id, $(`[data-id="${CSS.escape(id)}"] [data-open]`, grid)); }
 });
 
@@ -589,9 +637,8 @@ function renderCart(focus) {
   const total = cart.reduce((a, l) => a + byId.get(l.id).sizes[l.size].price * l.qty, 0);
   $('#sub').textContent = money.format(total);
   $('#checkout').disabled = !cart.length;
-  $('#coL').textContent = 'Checkout';
-  $('#checkout').removeAttribute('aria-disabled');
-  $('#coMsg').textContent = '';
+  $('#shipNote').textContent = ORDER.shipping > 0 ? `Shipping ${money.format(ORDER.shipping)} is added at checkout.` : 'Free shipping.';
+  showCheckout(false);
   if (focus) (focus() || $('#cClose')).focus();
 }
 $('#items').addEventListener('click', e => {
@@ -602,13 +649,83 @@ $('#items').addEventListener('click', e => {
   if (b.hasAttribute('data-rm')) { const name = byId.get(cart[i].id).name; cart.splice(i, 1); renderCart(() => $$('.irm')[Math.min(i, cart.length - 1)]); announce(`Removed ${name}.`); }
   else { const q = +b.dataset.q; cart[i].qty = clamp(cart[i].qty + q, 1, 99); renderCart(() => $(`[data-key="${CSS.escape(key)}"] [data-q="${q}"]:not(:disabled)`)); }
 });
-$('#checkout').addEventListener('click', () => {
+
+/* ── checkout: send the order, then pay with PayBox ── */
+const isSet = v => !!v && !/PLACEHOLDER/i.test(v);
+const co = $('#co');
+const fields = ['fName', 'fPhone', 'fAddr', 'fCity'].map(id => $('#' + id));
+let orderNo = '';
+const totals = () => {
+  const sub = cart.reduce((a, l) => a + byId.get(l.id).sizes[l.size].price * l.qty, 0);
+  const ship = cart.length ? Math.max(0, ORDER.shipping || 0) : 0;
+  return { sub, ship, total: sub + ship };
+};
+function openCart(opener) { showCheckout(false); openModal(cartEl, opener, $('#cClose')); }
+function showCheckout(on) {
+  co.hidden = !on;
+  $('#items').hidden = on;
+  $('#cfoot').hidden = on;
+  $('#cTitle').textContent = on ? 'Checkout' : 'Cart';
+  $('#coErr').textContent = '';
+}
+function startCheckout() {
   if (!cart.length) return;
-  $('#coL').textContent = 'Checkout coming soon';
-  $('#checkout').setAttribute('aria-disabled', 'true');
-  $('#coMsg').textContent = 'Payments are not set up yet. Your cart stays here while this page is open.';
-});
-$('#cartBtn').addEventListener('click', e => openModal(cartEl, e.currentTarget, $('#cClose')));
+  orderNo = 'GM-' + String(Math.floor(10000 + Math.random() * 90000));
+  const t = totals();
+  $('#coNo').textContent = $('#coNo2').textContent = orderNo;
+  $('#coLines').innerHTML = cart.map(l => { const p = byId.get(l.id); return `<li>${l.qty} × ${esc(p.name)}, ${esc(l.size)}, ${esc(COLORS[l.color].name)}</li>`; }).join('');
+  $('#coSum').innerHTML = `<dt>Subtotal</dt><dd>${esc(money.format(t.sub))}</dd>
+    <dt>Shipping</dt><dd>${t.ship ? esc(money.format(t.ship)) : 'Free'}</dd>
+    <dt class="tot">Total</dt><dd class="tot">${esc(money.format(t.total))}</dd>`;
+  $('#coPayAmt').textContent = $('#coPayAmt2').textContent = money.format(t.total);
+  $('#coSendHint').textContent = ORDER.sendBy === 'email' ? 'Opens your email app with the order ready to send.' : 'Opens WhatsApp with the order ready to send.';
+  showCheckout(true);
+  co.scrollTop = 0;
+  setTimeout(() => $('#fName').focus({ preventScroll: true }), 60);
+}
+function checkForm() {
+  let first = null;
+  for (const f of fields) {
+    const bad = !f.value.trim();
+    f.setAttribute('aria-invalid', String(bad));
+    if (bad && !first) first = f;
+  }
+  if (first) { $('#coErr').textContent = 'Please fill in your name, phone and address.'; first.focus(); return false; }
+  $('#coErr').textContent = '';
+  return true;
+}
+function orderText() {
+  const t = totals(), v = id => $('#' + id).value.trim();
+  return [
+    `New order ${orderNo}`, '',
+    ...cart.map(l => { const p = byId.get(l.id); return `${l.qty} × ${p.name}, size ${l.size}, ${COLORS[l.color].name}: ${money.format(p.sizes[l.size].price * l.qty)}`; }),
+    `Shipping: ${t.ship ? money.format(t.ship) : 'free'}`,
+    `Total: ${money.format(t.total)}`, '',
+    `Name: ${v('fName')}`, `Phone: ${v('fPhone')}`, `Address: ${v('fAddr')}, ${v('fCity')}`,
+    ...(v('fNote') ? [`Note: ${v('fNote')}`] : []), '',
+    `I'm paying with PayBox and will write ${orderNo} in the payment note.`,
+  ].join('\n');
+}
+function sendOrder() {
+  if (!checkForm()) return;
+  const byMail = ORDER.sendBy === 'email', dest = byMail ? ORDER.email : ORDER.whatsapp;
+  if (!isSet(dest)) { $('#coErr').textContent = 'Online ordering opens soon.'; return; }
+  const text = orderText();
+  if (byMail) location.href = `mailto:${dest}?subject=${encodeURIComponent('Green Matter order ' + orderNo)}&body=${encodeURIComponent(text)}`;
+  else window.open(`https://wa.me/${dest.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+function payOrder() {
+  if (!checkForm()) return;
+  if (!isSet(ORDER.paybox)) { $('#coErr').textContent = 'PayBox payments open soon.'; return; }
+  window.open(ORDER.paybox, '_blank', 'noopener');
+}
+$('#checkout').addEventListener('click', startCheckout);
+$('#coBack').addEventListener('click', () => { showCheckout(false); $('#checkout').focus(); });
+$('#coSend').addEventListener('click', sendOrder);
+$('#coPay').addEventListener('click', payOrder);
+co.addEventListener('submit', e => e.preventDefault());
+co.addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true' && e.target.value.trim()) e.target.setAttribute('aria-invalid', 'false'); });
+$('#cartBtn').addEventListener('click', e => openCart(e.currentTarget));
 $('#cClose').addEventListener('click', closeModal);
 function announce(msg) { const l = $('#live'); l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 40); }
 renderCart();
