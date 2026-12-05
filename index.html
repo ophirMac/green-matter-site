@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Green Matter</title>
+<meta name="description" content="Planters 3D-printed from recycled PETG.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23A9BC8B'/%3E%3Cg fill='none' stroke='%231C1B1A' stroke-width='2.6'%3E%3Cpath d='M4 11c5-3 8 2 12 0s7-3 12 0'/%3E%3Cpath d='M5 16c5-3 7 2 11 0s6-3 11 0'/%3E%3Cpath d='M7 21c4-3 6 2 9 0s5-3 9 0'/%3E%3Cpath d='M11 26c2-2 3 1 5 0s3-2 5 0'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400..800&display=swap">
+<script>document.documentElement.classList.add('js');setTimeout(function(){if(!window.GM_OK)document.documentElement.classList.remove('js')},3500)</script>
+<style>
+/* VOICE   a quiet gallery shop: very few words, large objects, painted walls
+   IDEA    the print bed: models, wordmark and statement are all built from visible layers
+   PICTURE live STL planters on solid colour fields; the hero wordmark prints itself layer by layer
+   COLOUR  sand beige, sky blue, matcha green on paper, with ink text. All set in the COLOURS block just below.
+   TYPE    Syne 800 display, Syne text, IBM Plex Mono for technical labels
+   LAYOUT  12-col asymmetric grid; hero words split around the model; one column under 760px */
+:root{
+  /* ═══════════════ COLOURS: edit here ═══════════════
+     Everything on the page reads from this block: section backgrounds, nav, cart,
+     colour swatches and the 3D planters. Change a hex code, save, reload. */
+
+  /* Palette (these three are also the planter colours customers can choose) */
+  --sand:   #DECFB8;  /* Sand Beige   · בז' טבעי */
+  --sky:    #A4CADE;  /* Sky Blue     · תכלת פסטלי */
+  --matcha: #A9BC8B;  /* Matcha Green · ירוק מאצ'ה */
+
+  /* Neutrals */
+  --ink:    #1C1B1A;  /* text and lines */
+  --paper:  #F6F2EA;  /* light background */
+
+  /* Which colour each part of the page uses (point at any colour above) */
+  --hero-bg:       var(--matcha);
+  --process-bg:    var(--sand);
+  --collection-bg: var(--paper);
+  --material-bg:   var(--sky);
+  --footer-bg:     var(--sand);
+  --cart-bg:       var(--matcha);
+  --detail-bg:     var(--paper);   /* product page, model side */
+  --panel-bg:      var(--sand);    /* product page, details side */
+  --accent:        var(--sky);     /* text selection, big name behind the product */
+  /* ═══════════════════════════════════════════════════ */
+
+  --ease:cubic-bezier(.22,.7,.12,1);--gut:max(4vw,16px);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px;scrollbar-gutter:stable;background:var(--hero-bg)}
+body{margin:0;background:var(--hero-bg);color:var(--ink);font:400 15px/1.5 Syne,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.f-hero,.f-process,.f-collection,.f-material,.f-footer,.f-cart,.f-panel{--fg:var(--ink);background:var(--bg);color:var(--fg);--ln:color-mix(in srgb,var(--fg) 22%,var(--bg));--mute:color-mix(in srgb,var(--fg) 72%,var(--bg))}
+.f-hero{--bg:var(--hero-bg)}
+.f-process{--bg:var(--process-bg)}
+.f-collection{--bg:var(--collection-bg)}
+.f-material{--bg:var(--material-bg)}
+.f-footer{--bg:var(--footer-bg)}
+.f-cart{--bg:var(--cart-bg)}
+.f-panel{--bg:var(--panel-bg)}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;border-radius:0}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:1px solid currentColor;outline-offset:4px}
+::selection{background:var(--accent);color:var(--ink)}
+.m{font:500 12px/1.45 "IBM Plex Mono",ui-monospace,Menlo,monospace;letter-spacing:.05em;text-transform:uppercase}
+.nc{text-transform:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:16px;top:-80px;z-index:90;padding:14px 18px;background:var(--ink);color:var(--paper);text-decoration:none}
+.skip:focus{top:12px}
+.layers{-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 max(.021em,3px),transparent 0 max(.026em,4px));mask-image:repeating-linear-gradient(180deg,#000 0 max(.021em,3px),transparent 0 max(.026em,4px))}
+.band{padding:clamp(80px,10vw,152px) var(--gut)}
+.js .rv{opacity:0;transform:translateY(32px);transition:opacity 1.4s var(--ease),transform 1.6s var(--ease)}
+.js .rv.in{opacity:1;transform:none}
+
+/* 3D views */
+.view{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;outline:0}
+.prog{position:absolute;left:50%;top:50%;z-index:2;width:min(44%,220px);height:1px;transform:translateX(-50%);background:var(--ln);transition:opacity .8s var(--ease)}
+.prog b{display:block;height:100%;background:currentColor;transform-origin:0 50%;transform:scaleX(0);transition:transform .25s linear}
+.view.ready .prog{opacity:0}
+.view[data-note]:not([data-note=""])::after{content:attr(data-note);position:absolute;left:0;bottom:6px;z-index:3;max-width:34ch;font:500 11px/1.4 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--mute)}
+
+/* nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:20;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 var(--gut);background:var(--nbg,var(--hero-bg));color:var(--nfg,var(--ink));transition:background-color .9s var(--ease),color .9s var(--ease)}
+.nav::after{content:"";position:absolute;left:var(--gut);right:var(--gut);bottom:0;height:1px;background:currentColor;opacity:.22}
+.load{position:absolute;left:0;right:0;bottom:0;z-index:1;height:1px;background:currentColor;transform-origin:0 50%;transform:scaleX(0);transition:transform .3s linear,opacity 1s var(--ease)}
+.load.done{opacity:0}
+.brand{display:flex;align-items:center;gap:12px;min-height:44px;text-decoration:none;font-weight:700;font-size:14px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.mark{width:30px;height:22px;flex:none}
+.links{display:flex;align-items:center;gap:clamp(18px,2.8vw,40px)}
+.links a{text-decoration:none;padding:12px 0}
+.links a:hover,.cart-btn:hover,.foot a:hover,.name:hover,.pair:hover,.ptop button:hover,.chead button:hover,.irm:hover,.link:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.cart-btn{min-height:44px;white-space:nowrap}
+@media(max-width:600px){.links .opt{display:none}}
+
+/* hero */
+.hero{position:relative;min-height:100svh;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:84px var(--gut) 0;overflow:clip}
+.stage{position:relative;z-index:0;min-height:420px}
+.hl{margin:0;font-size:inherit;font-weight:inherit}
+.word{position:absolute;margin:0;font-size:var(--fs,16.5vw);font-weight:800;line-height:.74;letter-spacing:-.05em;text-transform:uppercase;white-space:nowrap;pointer-events:none;-webkit-user-select:none;user-select:none}
+.w1{left:-.03em;top:.06em;z-index:0}
+.w2{right:-.01em;bottom:.03em;z-index:2}
+.js .word{clip-path:inset(120% -5% -20% -5%)}
+.printed .word{animation:print 1.5s steps(36,end) forwards}
+.printed .w1{animation-delay:1.55s}
+@keyframes print{to{clip-path:inset(-20% -5% -20% -5%)}}
+.hero-view{position:absolute;z-index:1;left:24%;right:2%;top:-2%;bottom:3%}
+.hero-spec{position:absolute;z-index:2;left:0;top:50%;transform:translateY(-35%);margin:0;display:grid;grid-template-columns:auto auto;gap:5px 20px}
+.hero-spec dt{color:var(--mute)}
+.hero-spec dd{margin:0}
+.hero-foot{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:24px;align-items:end;padding:20px 0 24px;border-top:1px solid var(--ln)}
+.tag{margin:0;font-size:clamp(17px,1.5vw,21px);font-weight:500;line-height:1.25;max-width:24ch}
+.hero-foot .m{margin:0;color:var(--mute)}
+.count{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:760px){.hero{padding-top:76px}.stage{min-height:480px}.hero-view{left:-4%;right:-4%;top:12%;bottom:12%}.hero-spec,.hero-foot .hint{display:none}.hero-foot{grid-template-columns:minmax(0,1fr) auto}}
+
+/* section heads + process */
+.head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:24px;align-items:end;margin-bottom:clamp(48px,6vw,96px)}
+.h2{grid-column:1/span 8;margin:0;font-weight:800;font-size:clamp(38px,6.6vw,112px);line-height:.8;letter-spacing:-.05em}
+.head-r{grid-column:9/-1;margin:0}
+.stat b{display:block;font-weight:800;font-size:clamp(40px,4.6vw,76px);line-height:.9;letter-spacing:-.04em;margin-bottom:14px;white-space:nowrap}
+.stat span{display:block;color:var(--mute);max-width:36ch}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ln)}
+.step{padding:18px clamp(16px,2.4vw,36px) 0}
+.step:first-child{padding-left:0}
+.step+.step{border-left:1px solid var(--ln)}
+.lab{display:flex;justify-content:space-between;gap:12px;margin:0}
+.lab i{font-style:normal;color:var(--mute)}
+.glyph{display:block;width:100%;max-width:340px;height:auto;margin:clamp(32px,4vw,60px) 0 28px;fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+.glyph *{vector-effect:non-scaling-stroke}
+.txt{margin:0;max-width:30ch;color:var(--mute)}
+@media(max-width:760px){.h2,.head-r{grid-column:1/-1}.steps{grid-template-columns:minmax(0,1fr)}.step,.step:first-child{padding:18px 0 40px}.step+.step{border-left:0;border-top:1px solid var(--ln)}.lab i{display:inline-block;transform:rotate(90deg)}}
+
+/* collection */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(20px,4vw,64px);row-gap:clamp(64px,8vw,128px)}
+.card{grid-column:span 5;display:flex;flex-direction:column}
+.card.wide{grid-column:span 7}
+.ctop{display:flex;justify-content:space-between;gap:12px;color:var(--mute)}
+.cview{height:clamp(300px,36vw,580px);margin-top:8px}
+.cview::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--ln) 1px,transparent 1px),linear-gradient(90deg,var(--ln) 1px,transparent 1px);background-size:24px 24px;opacity:0;transition:opacity .9s var(--ease)}
+.cview:hover::before{opacity:.6}
+.cinfo{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:12px;padding-top:16px;border-top:1px solid var(--ln)}
+.cinfo h3{margin:0;font-size:clamp(24px,2.4vw,36px);font-weight:700;letter-spacing:-.03em;line-height:1}
+.name{text-align:left;min-height:44px;line-height:1}
+.price{margin:0;white-space:nowrap;font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:6px}
+.sizes,.sw{display:flex}
+.sz{width:44px;height:44px;border:1px solid transparent;color:var(--mute);transition:border-color .5s var(--ease),color .5s var(--ease)}
+.sz[aria-pressed=true]{border-color:currentColor;color:var(--fg)}
+.sw button{width:40px;height:44px;display:grid;place-items:center}
+.sw button::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--ln);transition:box-shadow .6s var(--ease)}
+.sw button[aria-pressed=true]::before{box-shadow:0 0 0 3px var(--bg),0 0 0 4px currentColor}
+.add{height:44px;padding:0 24px;border:1px solid currentColor;white-space:nowrap;transition:background-color .5s var(--ease),color .5s var(--ease)}
+.ctl .add{margin-left:auto}
+@media(hover:hover){.add:hover:not(:disabled):not([aria-disabled=true]){background:var(--fg);color:var(--bg)}}
+@media(max-width:760px){.card,.card.wide{grid-column:1/-1}.cview{height:min(96vw,460px)}}
+
+/* material */
+.mat-lab{margin:0}
+.statement{margin:clamp(28px,4vw,48px) 0 clamp(56px,8vw,120px);font-weight:800;font-size:clamp(34px,5vw,88px);line-height:.9;letter-spacing:-.045em;text-wrap:balance}
+.statement span{display:block}
+.statement span+span{padding-left:25%;margin-top:.12em}
+.mat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;padding-top:24px;border-top:1px solid var(--ln)}
+.mat p{grid-column:1/span 5;margin:0;font-size:16px;line-height:1.55;max-width:44ch}
+.mat dl,.specs{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr)}
+.mat dl{grid-column:8/-1}
+.mat dt,.mat dd,.specs dt,.specs dd{padding:9px 0;border-bottom:1px solid var(--ln)}
+.mat dd,.specs dd{margin:0;padding-left:16px;text-align:right}
+.specs dt{color:var(--mute)}
+@media(max-width:760px){.mat p,.mat dl{grid-column:1/-1}.statement span+span{padding-left:0}}
+
+/* footer */
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;padding:28px var(--gut) 32px;border-top:1px solid var(--ln)}
+.foot p{margin:0}
+.foot a{text-decoration:none}
+.foot .ph{flex-basis:100%;color:var(--mute)}
+
+/* product detail */
+.detail{position:fixed;inset:0;z-index:40;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);background:var(--detail-bg);color:var(--ink);--bg:var(--detail-bg);--fg:var(--ink);--ln:color-mix(in srgb,var(--ink) 20%,var(--detail-bg));--mute:color-mix(in srgb,var(--ink) 72%,var(--detail-bg));clip-path:inset(100% 0 0 0);visibility:hidden;transition:clip-path 1.1s var(--ease),visibility 0s 1.1s}
+.detail.open{clip-path:inset(0);visibility:visible;transition:clip-path 1.1s var(--ease)}
+.dstage{position:relative;overflow:hidden;min-height:0}
+.dbig{position:absolute;left:var(--gut);top:50%;transform:translateY(-50%);margin:0;font-weight:800;font-size:var(--dfs,10vw);line-height:.8;letter-spacing:-.05em;text-transform:uppercase;white-space:nowrap;color:color-mix(in srgb,var(--accent) 55%,var(--detail-bg));pointer-events:none}
+.dview{position:absolute;inset:0;z-index:1}
+.dmeta{position:absolute;left:var(--gut);right:var(--gut);bottom:20px;z-index:2;margin:0;display:flex;justify-content:space-between;gap:24px;color:var(--mute);pointer-events:none}
+.panel{overflow-y:auto;padding:12px clamp(20px,3vw,44px) 32px;display:flex;flex-direction:column;gap:22px}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--ln)}
+.pbtns{display:flex;gap:24px}
+.ptop button,.chead button{min-height:44px}
+.panel h2{margin:6px 0 0;font-size:clamp(38px,3.8vw,60px);font-weight:800;line-height:.9;letter-spacing:-.045em}
+.pnote{margin:0;color:var(--mute);max-width:38ch}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.row>span{color:var(--mute)}
+.qty{display:flex;align-items:center;border:1px solid var(--ln)}
+.qty button{width:44px;height:44px;font-size:18px}
+.qty output{min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+.add.big{width:100%;height:56px;display:flex;justify-content:space-between;align-items:center}
+.pair{align-self:flex-start;min-height:44px;color:var(--mute)}
+@media(max-width:760px){.detail{grid-template-columns:minmax(0,1fr);grid-template-rows:54svh auto;overflow-y:auto;overscroll-behavior:contain}.panel{overflow:visible}}
+
+/* cart */
+.scrim{position:fixed;inset:0;z-index:45;background:color-mix(in srgb,var(--ink) 62%,transparent);opacity:0;visibility:hidden;transition:opacity .9s var(--ease),visibility 0s .9s}
+.scrim.on{opacity:1;visibility:visible;transition:opacity .9s var(--ease)}
+.cart{position:fixed;top:0;right:0;bottom:0;z-index:50;width:min(460px,100%);display:flex;flex-direction:column;padding:0 clamp(20px,2.6vw,36px);transform:translateX(102%);visibility:hidden;transition:transform 1s var(--ease),visibility 0s 1s}
+.cart.open{transform:none;visibility:visible;transition:transform 1s var(--ease)}
+.chead{display:flex;justify-content:space-between;align-items:center;min-height:64px;border-bottom:1px solid var(--ln)}
+.chead h2{margin:0;font-size:14px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.items{list-style:none;margin:0;padding:0;flex:1;overflow-y:auto}
+.item{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:2px 16px;align-items:center;padding:18px 0 10px;border-bottom:1px solid var(--ln)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px color-mix(in srgb,var(--fg) 60%,var(--bg))}
+.iname{font-weight:700;font-size:19px;letter-spacing:-.02em}
+.iprice{white-space:nowrap;font-size:13px}
+.imeta{grid-column:2;color:var(--mute)}
+.iqty{grid-column:2;display:flex;align-items:center;margin-top:8px;justify-self:start;border:1px solid var(--ln)}
+.iqty button{width:40px;height:40px;font-size:17px}
+.iqty output{min-width:28px;text-align:center}
+.irm{grid-column:3;justify-self:end;align-self:end;min-height:44px;color:var(--mute)}
+.empty{padding:40px 0;color:var(--mute)}
+.link{display:inline-flex;align-items:center;min-height:44px;color:var(--fg)}
+.cfoot{display:grid;gap:12px;padding:18px 0 24px}
+.sub{display:flex;justify-content:space-between;font-size:19px;font-weight:700}
+.cfoot .m{margin:0;color:var(--mute)}
+
+/* cursor */
+.cur{position:fixed;left:0;top:0;z-index:70;width:84px;height:84px;margin:-42px 0 0 -42px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;pointer-events:none;opacity:0;scale:.15;transition:opacity .5s var(--ease),scale .8s var(--ease)}
+.cur.on{opacity:1;scale:1}
+.cur span{font-size:11px}
+.has-cur [data-cursor]{cursor:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .rv{opacity:1;transform:none}.js .word{clip-path:none}}
+</style>
+</head>
+<body>
+<a class="skip m" href="#collection">Skip to collection</a>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Green Matter, back to top">
+    <svg class="mark" viewBox="0 0 32 24" aria-hidden="true"><defs><clipPath id="bowl"><path d="M1 6.5c5-3 10 2 15 0s10-3 15 0C31 16 24 23.5 16 23.5S1 16 1 6.5z"/></clipPath></defs><g clip-path="url(#bowl)" fill="none" stroke="currentColor" stroke-width="2.7"><path d="M0 8c6-3 10 2 16 0s10-3 16 0"/><path d="M0 12.6c6-3 10 2 16 0s10-3 16 0"/><path d="M0 17.2c6-3 10 2 16 0s10-3 16 0"/><path d="M0 21.8c6-3 10 2 16 0s10-3 16 0"/></g></svg>
+    <span>Green Matter</span>
+  </a>
+  <nav class="links m" aria-label="Sections">
+    <a class="opt" href="#process">Process</a>
+    <a href="#collection">Collection</a>
+    <a class="opt" href="#material">Material</a>
+    <button class="cart-btn m" id="cartBtn" aria-haspopup="dialog" aria-controls="cart">Cart (<span data-count>0</span>)</button>
+  </nav>
+  <i class="load" id="load"></i>
+</header>
+
+<main id="main">
+  <section class="hero f-hero" id="top">
+    <div class="stage" id="stage">
+      <h1 class="hl"><span class="word w1 layers">Green</span> <span class="word w2 layers">Matter</span></h1>
+      <div class="view hero-view" id="heroView" data-cursor="Drag" role="img" aria-label="Swirl 110 planter on its saucer, slowly turning. Drag to rotate."><i class="prog"><b></b></i></div>
+      <dl class="hero-spec m">
+        <dt>Object</dt><dd>Swirl 110 + saucer</dd>
+        <dt>Material</dt><dd class="nc">rPETG</dd>
+        <dt>Layer</dt><dd class="nc">0.2 mm</dd>
+        <dt>Weight</dt><dd class="nc">61 g + 14 g</dd>
+      </dl>
+    </div>
+    <div class="hero-foot">
+      <p class="tag">Planters printed from plastic that was already here.</p>
+      <p class="m hint">Drag the model to turn it</p>
+      <p class="m count" id="layer" aria-hidden="true">Layer 000 / 500</p>
+    </div>
+  </section>
+
+  <section class="band f-process" id="process">
+    <div class="head">
+      <h2 class="h2 rv">Process</h2>
+      <p class="head-r stat rv"><b>≈ 75 g</b><span>of plastic that already existed goes into one Swirl 110 and its saucer. About the weight of seven 500 ml bottles.</span></p>
+    </div>
+    <ol class="steps">
+      <li class="step rv">
+        <p class="lab m"><span>01 Collect</span><i aria-hidden="true">→</i></p>
+        <svg class="glyph" viewBox="0 0 200 110" aria-hidden="true"><path d="M6 104h188"/><path d="M34 104V58c0-9 7-13 11-15V31h14v12c4 2 11 6 11 15v46z"/><path d="M43 24h18v7H43z"/><path d="M34 70h36M34 90h36"/><path d="M84 78l7 26h50l7-26z"/><path d="M92 86h48"/><path d="M160 104h28M160 99h28M160 94h28M160 89h28M167 84h28M167 79h28M167 74h28M167 69h22"/></svg>
+        <p class="txt">PETG offcuts, packaging and failed prints, sorted by hand and washed.</p>
+      </li>
+      <li class="step rv">
+        <p class="lab m"><span>02 Shred + extrude</span><i aria-hidden="true">→</i></p>
+        <svg class="glyph" viewBox="0 0 200 110" aria-hidden="true"><path d="M14 30l9-4 4 8-10 3z"/><path d="M38 44l8 2-3 9-7-4z"/><path d="M16 60l10-2 1 9-9 1z"/><path d="M40 76l7-6 5 7-8 4z"/><path d="M14 90l9 1-2 8-8-3z"/><path d="M64 62h34"/><path d="M92 56l6 6-6 6"/><circle cx="150" cy="62" r="40"/><circle cx="150" cy="62" r="9"/><circle cx="150" cy="62" r="16"/><circle cx="150" cy="62" r="21"/><circle cx="150" cy="62" r="26"/><circle cx="150" cy="62" r="31"/></svg>
+        <p class="txt">Ground to flakes, dried, melted and drawn into 1.75 mm filament.</p>
+      </li>
+      <li class="step rv">
+        <p class="lab m"><span>03 Print</span></p>
+        <svg class="glyph" viewBox="0 0 200 110" aria-hidden="true"><path d="M88 2h24v14l-7 9h-10l-7-9z"/><path d="M100 25v5"/><g id="printLayers"></g><path d="M6 104h188"/></svg>
+        <p class="txt">Laid down 0.2 mm at a time. The layers stay visible on purpose.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="band f-collection" id="collection">
+    <div class="head">
+      <h2 class="h2 rv">Collection</h2>
+      <p class="head-r m rv" id="colMeta">Printed to order in rPETG</p>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="band f-material" id="material">
+    <p class="mat-lab m rv">Material / <span class="nc">rPETG</span></p>
+    <h2 class="statement layers rv"><span>The plastic already existed.</span><span>Only the shape is new.</span></h2>
+    <div class="mat rv">
+      <p>rPETG is PETG recovered from offcuts, packaging and failed prints, then re-extruded as filament. It is tough, water-resistant and fine outdoors. Each planter is printed to order, so nothing waits in a warehouse.</p>
+      <dl class="m">
+        <dt>Source</dt><dd>Post-industrial + post-consumer</dd>
+        <dt>Filament</dt><dd class="nc">1.75 mm, re-extruded</dd>
+        <dt>Layer</dt><dd class="nc">0.2 mm</dd>
+        <dt>Finish</dt><dd>Matte, unpainted</dd>
+        <dt>Made</dt><dd>To order</dd>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer class="foot f-footer m" id="footer">
+  <p>Green Matter</p>
+  <p><a class="nc" href="mailto:studio@greenmatter.co">studio@greenmatter.co</a></p>
+  <p><a href="https://instagram.com/greenmatter.studio">Instagram <span class="nc">@greenmatter.studio</span></a></p>
+  <p>Printed to order. Ships in 5–7 working days.</p>
+  <p>© <span id="year">2026</span> Green Matter</p>
+  <p class="ph nc">Prices, contact details and shipping times are placeholders.</p>
+</footer>
+
+<div class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="dName" inert>
+  <div class="dstage">
+    <p class="dbig layers" id="dBig" aria-hidden="true"></p>
+    <div class="view dview" id="dView" data-cursor="Drag" role="img" aria-label=""><i class="prog"><b></b></i></div>
+    <p class="dmeta m"><span class="nc" id="dDims"></span><span>Drag to turn</span></p>
+  </div>
+  <div class="panel f-panel">
+    <div class="ptop m"><span id="dCode"></span><span class="pbtns"><button class="m" id="dCart">Cart (<span data-count>0</span>)</button><button class="m" id="dClose">Close</button></span></div>
+    <h2 id="dName"></h2>
+    <p class="pnote" id="dNote"></p>
+    <dl class="specs m" id="dSpecs"></dl>
+    <div class="row"><span class="m">Size</span><div class="sizes" id="dSizes" role="group" aria-label="Size"></div></div>
+    <div class="row"><span class="m">Colour</span><div class="sw" id="dSw" role="group" aria-label="Colour"></div></div>
+    <div class="row"><span class="m">Quantity</span><div class="qty"><button id="dMinus" aria-label="One fewer">−</button><output id="dQty" class="m" aria-live="polite">1</output><button id="dPlus" aria-label="One more">+</button></div></div>
+    <button class="add big m" id="dAdd"><span id="dAddL">Add to cart</span><span id="dTotal"></span></button>
+    <button class="pair m" id="dPair" hidden></button>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="cart f-cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cTitle" inert>
+  <div class="chead"><h2 id="cTitle">Cart</h2><button class="m" id="cClose">Close</button></div>
+  <ul class="items" id="items"></ul>
+  <div class="cfoot">
+    <div class="sub"><span>Subtotal</span><span id="sub">₪0</span></div>
+    <p class="m">Shipping is calculated at checkout.</p>
+    <button class="add big m" id="checkout"><span id="coL">Checkout</span><span aria-hidden="true">→</span></button>
+    <p class="m" id="coMsg" role="status"></p>
+  </div>
+</aside>
+
+<div class="cur m" id="cur" aria-hidden="true"><span id="curL"></span></div>
+<p class="sr" id="live" aria-live="polite"></p>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+/* ═══════════════════════ Edit the shop here ═══════════════════════ */
+
+const CURRENCY = 'ILS';   // ISO code: 'ILS', 'EUR', 'USD' …
+
+/* Planter colours customers can pick. The hex codes live in the COLOURS block at the top
+   of the <style> (css: which variable to use). Add a line here to offer another colour. */
+const COLORS = {
+  sand:   { name: 'Sand Beige',   css: '--sand' },
+  sky:    { name: 'Sky Blue',     css: '--sky' },
+  matcha: { name: 'Matcha Green', css: '--matcha' },
+};
+
+/* One entry per product.
+   stl:   path to the STL file (relative to this page). This is the one line to change.
+   lathe: placeholder shape, used only while stl is null. Profile points are [radius, height] in mm.
+   up:    'auto' (detect), 'z' (Z-up, most CAD/slicer exports) or 'y'.                          */
+const PRODUCTS = [
+  {
+    id: 'swirl-110', code: 'GM-01', name: 'Swirl 110', color: 'sky',
+    stl: 'models/swirl-110-pot.stl', up: 'auto',
+    note: 'A wall that twists through 500 layers. 6 mm drain hole; sits on the ribs of its saucer.',
+    specs: { material: 'rPETG', layer: '0.2 mm', drainage: 'Yes, 6 mm hole' },
+    sizes: {
+      S: { price: 39, scale: 0.8,  dims: '88 × 88 × 80 mm',    weight: '39 g', time: '≈ 3 h' },
+      M: { price: 54, scale: 1,    dims: '110 × 110 × 100 mm', weight: '61 g', time: '≈ 5 h' },
+      L: { price: 79, scale: 1.27, dims: '140 × 140 × 127 mm', weight: '99 g', time: '≈ 8 h' },
+    },
+    pairs: 'swirl-saucer',
+  },
+  {
+    id: 'swirl-saucer', code: 'GM-02', name: 'Swirl Saucer', color: 'sand',
+    stl: 'models/swirl-110-saucer.stl', up: 'auto',
+    note: 'Catches run-off. Raised ribs keep the pot out of standing water. Fits Swirl 110 in the same size.',
+    specs: { material: 'rPETG', layer: '0.2 mm', drainage: 'No, holds water' },
+    sizes: {
+      S: { price: 14, scale: 0.8,  dims: '77 × 77 × 11 mm',  weight: '9 g',  time: '≈ 1 h' },
+      M: { price: 18, scale: 1,    dims: '96 × 96 × 14 mm',  weight: '14 g', time: '≈ 1.5 h' },
+      L: { price: 24, scale: 1.27, dims: '122 × 122 × 18 mm', weight: '23 g', time: '≈ 2.5 h' },
+    },
+    pairs: 'swirl-110',
+  },
+];
+
+/* The hero model: parts stacked on each other (y = lift in mm). */
+const HERO = [
+  { id: 'swirl-saucer', color: 'sand',  y: 0 },
+  { id: 'swirl-110',    color: 'sky',   y: 3.6 },
+];
+
+/* ═══════════════════════════════════════════════════════════════════ */
+
+window.GM_OK = true;
+const rootCss = getComputedStyle(document.documentElement);
+for (const c of Object.values(COLORS)) c.hex = c.hex || rootCss.getPropertyValue(c.css).trim();
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const money = new Intl.NumberFormat('en', { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 });
+const byId = new Map(PRODUCTS.map(p => [p.id, p]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pick = Object.fromEntries(PRODUCTS.map(p => [p.id, { size: p.sizes.M ? 'M' : Object.keys(p.sizes)[0], color: p.color }]));
+const cart = [];
+let G = null;              // 3D engine, set once three.js has loaded
+let dId = null, dQty = 1;  // open product detail
+
+const nav = $('#nav'), main = $('#main'), footer = $('#footer'), grid = $('#grid'), detail = $('#detail'), cartEl = $('#cart'), scrim = $('#scrim');
+
+/* ── markup helpers ── */
+const sizeBtns = (p, cur) => Object.keys(p.sizes).map(k => `<button class="sz m" data-size="${esc(k)}" aria-pressed="${k === cur}" aria-label="Size ${esc(k)}">${esc(k)}</button>`).join('');
+const swatches = cur => Object.entries(COLORS).map(([k, c]) => `<button data-color="${esc(k)}" style="--c:${esc(c.hex)}" aria-pressed="${k === cur}" aria-label="${esc(c.name)}" title="${esc(c.name)}"></button>`).join('');
+const press = (root, attr, val) => $$(`[${attr}]`, root).forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute(attr) === val)));
+const viewLabel = (p, key) => `${p.name} in ${COLORS[key].name.toLowerCase()}, 3D model. Drag to rotate.`;
+
+/* ── collection ── */
+$('#colMeta').textContent = `${PRODUCTS.length} objects / printed to order / three colours`;
+grid.innerHTML = PRODUCTS.map((p, i) => {
+  const s = pick[p.id];
+  return `<article class="card${i % 4 === 0 || i % 4 === 3 ? ' wide' : ''} rv" data-id="${esc(p.id)}" style="transition-delay:${(i % 2) * 140}ms">
+    <div class="ctop m"><span>${esc(p.code)}</span><span class="xy" aria-hidden="true"></span></div>
+    <div class="view cview" data-cursor="View" role="img" aria-label="${esc(viewLabel(p, s.color))}"><i class="prog"><b></b></i></div>
+    <div class="cinfo"><h3><button class="name" data-open>${esc(p.name)}</button></h3><p class="price m" data-price>${esc(money.format(p.sizes[s.size].price))}</p></div>
+    <div class="ctl">
+      <div class="sizes" role="group" aria-label="Size">${sizeBtns(p, s.size)}</div>
+      <div class="sw" role="group" aria-label="Colour">${swatches(s.color)}</div>
+      <button class="add m" data-add aria-label="Add ${esc(p.name)} to cart">Add</button>
+    </div>
+  </article>`;
+}).join('');
+
+function syncCard(id) {
+  const card = grid.querySelector(`[data-id="${CSS.escape(id)}"]`), p = byId.get(id), s = pick[id];
+  press(card, 'data-size', s.size);
+  press(card, 'data-color', s.color);
+  $('[data-price]', card).textContent = money.format(p.sizes[s.size].price);
+  $('.cview', card).setAttribute('aria-label', viewLabel(p, s.color));
+  G?.sync(id);
+}
+
+function flash(btn, label, done) {
+  const el = label || btn; const old = el.textContent;
+  el.textContent = 'Added'; clearTimeout(btn._t);
+  btn._t = setTimeout(() => { el.textContent = done || old; }, 1600);
+}
+
+grid.addEventListener('click', e => {
+  const card = e.target.closest('.card'); if (!card) return;
+  const id = card.dataset.id, s = pick[id], b = e.target.closest('button');
+  if (b?.dataset.size) { s.size = b.dataset.size; syncCard(id); }
+  else if (b?.dataset.color) { s.color = b.dataset.color; syncCard(id); }
+  else if (b?.hasAttribute('data-add')) { addToCart(id, s.size, s.color, 1); flash(b, null, 'Add'); }
+  else if (b?.hasAttribute('data-open')) openDetail(id, b);
+  else { const v = e.target.closest('.cview'); if (v && !v._dragged) openDetail(id, $('[data-open]', card)); }
+});
+$$('.cview').forEach(v => {
+  const xy = $('.xy', v.closest('.card')), pad = n => String(n).padStart(2, '0');
+  v.addEventListener('pointermove', e => { const r = v.getBoundingClientRect(); xy.textContent = `X ${pad(Math.floor((e.clientX - r.left) / 24))}  Y ${pad(Math.floor((e.clientY - r.top) / 24))}`; });
+  v.addEventListener('pointerleave', () => { xy.textContent = ''; });
+});
+
+/* ── process glyph: printed layers under the nozzle ── */
+$('#printLayers').innerHTML = Array.from({ length: 15 }, (_, i) => {
+  const y = 100 - i * 4.6, hw = 24 + i * 1.7, x2 = i === 14 ? 100 : 100 + hw;
+  return `<path d="M${(100 - hw).toFixed(1)} ${y.toFixed(1)}H${x2.toFixed(1)}"/>`;
+}).join('');
+
+/* ── modals (detail + cart) ── */
+const stack = [];
+function refreshModals() {
+  const top = stack.at(-1)?.el;
+  for (const x of [nav, main, footer]) x.inert = !!top;
+  for (const x of [detail, cartEl]) x.inert = x !== top;
+  scrim.classList.toggle('on', stack.some(s => s.el === cartEl));
+  document.documentElement.style.overflow = stack.length ? 'hidden' : '';
+  G?.modal(stack.some(s => s.el === detail));
+}
+function openModal(el, opener, focusEl) {
+  if (stack.some(s => s.el === el)) return;
+  stack.push({ el, opener }); el.classList.add('open'); refreshModals();
+  setTimeout(() => focusEl?.focus({ preventScroll: true }), 60);
+}
+function closeModal() {
+  const t = stack.pop(); if (!t) return;
+  t.el.classList.remove('open'); refreshModals();
+  t.opener?.focus?.({ preventScroll: true });
+}
+addEventListener('keydown', e => {
+  if (!stack.length) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+  if (e.key !== 'Tab') return;
+  const f = $$('button:not([disabled]):not([hidden]), a[href]', stack.at(-1).el).filter(x => x.offsetParent !== null);
+  if (!f.length) return;
+  if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); }
+  else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
+});
+scrim.addEventListener('click', () => { if (stack.at(-1)?.el === cartEl) closeModal(); });
+
+/* ── product detail ── */
+function openDetail(id, opener) {
+  dId = id; dQty = 1;
+  const p = byId.get(id), s = pick[id];
+  $('#dCode').textContent = p.code;
+  $('#dName').textContent = p.name;
+  $('#dBig').textContent = p.name;
+  requestAnimationFrame(fitBig);
+  $('#dNote').textContent = p.note || '';
+  $('#dSizes').innerHTML = sizeBtns(p, s.size);
+  $('#dSw').innerHTML = swatches(s.color);
+  const pair = p.pairs && byId.get(p.pairs);
+  $('#dPair').hidden = !pair;
+  if (pair) $('#dPair').textContent = `Pairs with ${pair.name} →`;
+  updDetail();
+  openModal(detail, opener, $('#dClose'));
+  G?.detail(id);
+  detail.scrollTop = 0;
+}
+const dBig = $('#dBig');
+function fitBig() {
+  const st = dBig.parentElement; dBig.style.fontSize = '100px';
+  const nat = dBig.getBoundingClientRect().width; dBig.style.fontSize = '';
+  if (nat) st.style.setProperty('--dfs', Math.min(100 * (st.clientWidth * 0.9) / nat, st.clientHeight * 0.34).toFixed(1) + 'px');
+}
+addEventListener('resize', () => { if (dId) fitBig(); });
+function updDetail() {
+  const p = byId.get(dId), s = pick[dId], z = p.sizes[s.size];
+  press($('#dSizes'), 'data-size', s.size);
+  press($('#dSw'), 'data-color', s.color);
+  $('#dDims').textContent = `${s.size} / ${z.dims}`;
+  $('#dSpecs').innerHTML = [['Dimensions', z.dims], ['Weight', z.weight], ['Material', p.specs.material], ['Layer', p.specs.layer], ['Print time', z.time], ['Drainage', p.specs.drainage]]
+    .map(([k, v]) => `<dt>${esc(k)}</dt><dd class="nc">${esc(v)}</dd>`).join('');
+  $('#dQty').textContent = dQty;
+  $('#dMinus').disabled = dQty <= 1;
+  $('#dTotal').textContent = money.format(z.price * dQty);
+  $('#dView').setAttribute('aria-label', viewLabel(p, s.color));
+}
+detail.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !dId) return;
+  const s = pick[dId];
+  if (b.dataset.size) { s.size = b.dataset.size; updDetail(); syncCard(dId); }
+  else if (b.dataset.color) { s.color = b.dataset.color; updDetail(); syncCard(dId); }
+  else if (b.id === 'dMinus') { dQty = Math.max(1, dQty - 1); updDetail(); }
+  else if (b.id === 'dPlus') { dQty = Math.min(99, dQty + 1); updDetail(); }
+  else if (b.id === 'dAdd') { addToCart(dId, s.size, s.color, dQty); flash(b, $('#dAddL'), 'Add to cart'); }
+  else if (b.id === 'dClose') closeModal();
+  else if (b.id === 'dCart') openModal(cartEl, b, $('#cClose'));
+  else if (b.id === 'dPair') { const id = byId.get(dId).pairs; stack.pop(); detail.classList.remove('open'); openDetail(id, $(`[data-id="${CSS.escape(id)}"] [data-open]`, grid)); }
+});
+
+/* ── cart (kept in memory) ── */
+function addToCart(id, size, color, qty) {
+  const key = `${id}|${size}|${color}`, line = cart.find(l => l.key === key);
+  if (line) line.qty = Math.min(99, line.qty + qty); else cart.push({ key, id, size, color, qty });
+  renderCart();
+  announce(`Added ${qty} ${byId.get(id).name}, size ${size}, ${COLORS[color].name}. Cart has ${cart.reduce((a, l) => a + l.qty, 0)} items.`);
+}
+function renderCart(focus) {
+  const n = cart.reduce((a, l) => a + l.qty, 0);
+  $$('[data-count]').forEach(x => { x.textContent = n; });
+  $('#items').innerHTML = cart.length ? cart.map(l => {
+    const p = byId.get(l.id), c = COLORS[l.color];
+    return `<li class="item" data-key="${esc(l.key)}">
+      <i class="dot" style="--c:${esc(c.hex)}" aria-hidden="true"></i>
+      <span class="iname">${esc(p.name)}</span>
+      <span class="iprice m">${esc(money.format(p.sizes[l.size].price * l.qty))}</span>
+      <span class="imeta m">Size ${esc(l.size)} / ${esc(c.name)} / ${esc(money.format(p.sizes[l.size].price))} each</span>
+      <span class="iqty"><button data-q="-1" aria-label="One fewer ${esc(p.name)}"${l.qty <= 1 ? ' disabled' : ''}>−</button><output class="m">${l.qty}</output><button data-q="1" aria-label="One more ${esc(p.name)}">+</button></span>
+      <button class="irm m" data-rm aria-label="Remove ${esc(p.name)}, size ${esc(l.size)}, ${esc(c.name)}">Remove</button>
+    </li>`;
+  }).join('') : `<li class="empty">Your cart is empty.<br><button class="link m" data-browse>Browse the collection →</button></li>`;
+  const total = cart.reduce((a, l) => a + byId.get(l.id).sizes[l.size].price * l.qty, 0);
+  $('#sub').textContent = money.format(total);
+  $('#checkout').disabled = !cart.length;
+  $('#coL').textContent = 'Checkout';
+  $('#checkout').removeAttribute('aria-disabled');
+  $('#coMsg').textContent = '';
+  if (focus) (focus() || $('#cClose')).focus();
+}
+$('#items').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-browse')) { while (stack.length) closeModal(); $('#collection').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); return; }
+  const li = b.closest('.item'), key = li.dataset.key, i = cart.findIndex(l => l.key === key);
+  if (i < 0) return;
+  if (b.hasAttribute('data-rm')) { const name = byId.get(cart[i].id).name; cart.splice(i, 1); renderCart(() => $$('.irm')[Math.min(i, cart.length - 1)]); announce(`Removed ${name}.`); }
+  else { const q = +b.dataset.q; cart[i].qty = clamp(cart[i].qty + q, 1, 99); renderCart(() => $(`[data-key="${CSS.escape(key)}"] [data-q="${q}"]:not(:disabled)`)); }
+});
+$('#checkout').addEventListener('click', () => {
+  if (!cart.length) return;
+  $('#coL').textContent = 'Checkout coming soon';
+  $('#checkout').setAttribute('aria-disabled', 'true');
+  $('#coMsg').textContent = 'Payments are not set up yet. Your cart stays here while this page is open.';
+});
+$('#cartBtn').addEventListener('click', e => openModal(cartEl, e.currentTarget, $('#cClose')));
+$('#cClose').addEventListener('click', closeModal);
+function announce(msg) { const l = $('#live'); l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 40); }
+renderCart();
+
+/* ── nav takes the colour of the wall under it ── */
+const walls = [...$$('main > section'), footer];
+let toneQ = false;
+function tone() {
+  toneQ = false;
+  const w = walls.find(s => { const r = s.getBoundingClientRect(); return r.top <= 70 && r.bottom > 70; }) || walls[0];
+  const cs = getComputedStyle(w);
+  nav.style.setProperty('--nbg', cs.backgroundColor);
+  nav.style.setProperty('--nfg', cs.color);
+}
+addEventListener('scroll', () => { if (!toneQ) { toneQ = true; requestAnimationFrame(tone); } }, { passive: true });
+tone();
+
+/* ── scroll reveals ── */
+const revealIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+$$('.rv').forEach(x => revealIO.observe(x));
+
+/* ── hero: fit the wordmark, then print it layer by layer ── */
+const stage = $('#stage'), w2 = $('.w2');
+function fitHero() {
+  w2.style.fontSize = '100px';
+  const nat = w2.getBoundingClientRect().width;
+  w2.style.fontSize = '';
+  if (!nat) return;
+  const fs = Math.min(100 * stage.clientWidth / nat, stage.clientHeight * 0.36);
+  stage.style.setProperty('--fs', fs.toFixed(1) + 'px');
+}
+const heroRO = new ResizeObserver(fitHero); heroRO.observe(stage);
+function runPrint() {
+  fitHero();
+  stage.classList.add('printed');
+  const el = $('#layer'), L = 500, t0 = performance.now(), dur = reduce ? 0 : 3050;
+  const step = now => { const k = dur ? clamp((now - t0) / dur, 0, 1) : 1; el.textContent = `Layer ${String(Math.round(k * L)).padStart(3, '0')} / ${L}`; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]).then(runPrint);
+$('#year').textContent = new Date().getFullYear();
+
+/* ── cursor: a slow ring with a label over models ── */
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  document.documentElement.classList.add('has-cur');
+  const cur = $('#cur'), lab = $('#curL');
+  let tx = -200, ty = -200, cx = -200, cy = -200, last = null;
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    tx = e.clientX; ty = e.clientY;
+    const t = e.target.closest?.('[data-cursor]') || null;
+    if (t !== last) { last = t; if (t) { lab.textContent = t.dataset.cursor; cur.style.color = getComputedStyle(t).color; } cur.classList.toggle('on', !!t); }
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { last = null; cur.classList.remove('on'); });
+  const k = reduce ? 1 : 0.2;
+  (function follow() { cx += (tx - cx) * k; cy += (ty - cy) * k; cur.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`; requestAnimationFrame(follow); })();
+}
+
+/* ═══════════════════════ 3D: three.js + STLLoader ═══════════════════════ */
+let T, STLLoader, creased;
+const coarse = matchMedia('(pointer: coarse)').matches;
+const DPR = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2);
+const AUTO = reduce ? 0 : 0.16;       // rad/s, slow turn
+const cache = new Map();               // one geometry per file, shared by every view
+const views = new Set();
+const FALLBACK = { profile: [[36, 0], [48, 90], [50, 100]], wall: 2, base: 2, segments: 96 };
+let modalOpen = false;
+
+async function fetchSTL(url, e) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  const total = +res.headers.get('content-length') || 0;
+  if (!res.body || !total) { e.progress = 0.5; return new STLLoader().parse(await res.arrayBuffer()); }
+  const reader = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; e.progress = Math.min(0.97, got / total); }
+  const buf = new Uint8Array(got); let o = 0;
+  for (const c of parts) { buf.set(c, o); o += c.length; }
+  return new STLLoader().parse(buf.buffer);
+}
+
+function lathe({ profile, wall = 2, base = 2.4, segments = 96, ribs = 0, rib = 0 }) {
+  const V = (x, y) => new T.Vector2(x, y);
+  const outer = profile.map(([r, y]) => V(r, y));
+  const inner = [...profile].reverse().map(([r, y]) => V(Math.max(0.5, r - wall), Math.max(base, y)));
+  const g = new T.LatheGeometry([V(0, 0), ...outer, ...inner, V(0, base)], segments, Math.PI / segments);
+  if (ribs) {
+    const a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      const x = a.getX(i), z = a.getZ(i); if (Math.hypot(x, z) < 0.01) continue;
+      const k = 1 + rib * Math.cos(Math.atan2(z, x) * ribs);
+      a.setX(i, x * k); a.setZ(i, z * k);
+    }
+  }
+  return g;
+}
+
+/* Centre, stand upright, smooth normals (keeping hard creases). */
+function prep(g, up) {
+  for (const k of ['normal', 'uv']) if (g.attributes[k]) g.deleteAttribute(k);
+  g.computeBoundingBox();
+  const s = g.boundingBox.getSize(new T.Vector3());
+  const near = (a, b) => Math.abs(a - b) <= 0.03 * Math.max(a, b);
+  const zUp = up === 'z' || (up !== 'y' && !(near(s.x, s.z) && !near(s.x, s.y)));
+  if (zUp) g.rotateX(-Math.PI / 2);
+  g.computeBoundingBox();
+  const b = g.boundingBox;
+  g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+  const out = creased(g, Math.PI / 5);
+  out.computeBoundingBox(); out.computeBoundingSphere();
+  const p = out.attributes.position.array; let r2 = 0;
+  for (let i = 0; i < p.length; i += 3) r2 = Math.max(r2, p[i] * p[i] + p[i + 2] * p[i + 2]);
+  out.userData = { r: Math.sqrt(r2), h: out.boundingBox.max.y };
+  return out;
+}
+
+function geometry(p) {
+  const key = p.stl || `lathe:${p.id}`;
+  if (cache.has(key)) return cache.get(key);
+  const e = { progress: 0, done: false, failed: false, stl: !!p.stl, src: p.stl };
+  e.promise = (p.stl ? fetchSTL(p.stl, e).then(g => prep(g, p.up)) : Promise.resolve().then(() => prep(lathe(p.lathe || FALLBACK), 'y')))
+    .catch(err => { console.warn(`Could not load ${p.stl}; showing a placeholder.`, err); e.failed = true; return prep(lathe(FALLBACK), 'y'); })
+    .then(g => { e.done = true; e.progress = 1; return g; });
+  cache.set(key, e);
+  return e;
+}
+
+/* Matte plastic with faint horizontal print layers. */
+function makeMat(hex) {
+  const m = new T.MeshStandardMaterial({ color: hex, roughness: 0.7, metalness: 0, side: T.DoubleSide });
+  const u = { value: 0.6 };
+  m.userData.layer = u;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uLayer = u;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vLayerY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLayerY = position.y;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vLayerY;\nuniform float uLayer;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float ly = vLayerY / uLayer;
+        float fw = fwidth(ly);
+        float groove = smoothstep(0.55, 1.0, abs(fract(ly) - 0.5) * 2.0);
+        diffuseColor.rgb *= 1.0 - 0.16 * groove * (1.0 - smoothstep(0.3, 0.7, fw));`);
+  };
+  return m;
+}
+const tint = key => COLORS[key].model || COLORS[key].hex;
+
+function addLights(scene) {
+  const pale = new T.Color('#EFE6E4');
+  scene.add(new T.HemisphereLight(pale, new T.Color('#1C1B1A'), 1.5));
+  const key = new T.DirectionalLight(pale, 2.4); key.position.set(-3, 4, 3); scene.add(key);
+  const rim = new T.DirectionalLight(pale, 1.6); rim.position.set(3, 2, -3); scene.add(rim);
+  const fill = new T.DirectionalLight(pale, 0.45); fill.position.set(3, 0, 3); scene.add(fill);
+}
+
+const viewIO = new IntersectionObserver(es => es.forEach(e => { if (e.target._view) e.target._view.visible = e.isIntersecting; }), { rootMargin: '100px' });
+
+class View {
+  constructor(el, { fill = 0.86, observe = true } = {}) {
+    this.el = el; this.fill = fill; this.bar = $('.prog b', el);
+    this.renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(DPR);
+    this.renderer.setClearColor(0x000000, 0);
+    el.prepend(this.renderer.domElement);
+    this.scene = new T.Scene();
+    this.camera = new T.PerspectiveCamera(24, 1, 1, 4000);
+    this.pivot = new T.Group(); this.content = new T.Group();
+    this.pivot.add(this.content); this.scene.add(this.pivot);
+    addLights(this.scene);
+    Object.assign(this, { rot: Math.random() * 6.28, vel: 0, tilt: 0, tiltTo: 0, scale: 1, scaleTo: 1, parts: [], pending: [], dims: null, visible: !observe, ready: false, w: 0, h: 0 });
+    this.bindDrag();
+    this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(el);
+    el._view = this; if (observe) viewIO.observe(el);
+    views.add(this);
+  }
+  async show(items) {
+    const token = this.token = {};
+    this.ready = false; this.el.classList.remove('ready');
+    const entries = items.map(it => geometry(it.p));
+    this.pending = entries;
+    const geos = await Promise.all(entries.map(e => e.promise));
+    if (token !== this.token) return;
+    for (const m of this.parts) { this.content.remove(m); m.material.dispose(); }
+    this.parts = items.map((it, i) => {
+      const m = new T.Mesh(geos[i], makeMat(tint(it.color)));
+      m.position.y = it.y || 0;
+      m.userData.target = m.material.color.clone();
+      this.content.add(m);
+      return m;
+    });
+    this.dims = { h: Math.max(...items.map((it, i) => (it.y || 0) + geos[i].userData.h)), r: Math.max(...geos.map(g => g.userData.r)) };
+    const failed = entries.filter(e => e.failed);
+    this.el.dataset.note = failed.length ? `Could not load ${failed.map(e => e.src).join(', ')}. Showing a placeholder; serve this folder over http to load STL files.` : '';
+    this.pending = [];
+    this.fit(); this.ready = true; this.el.classList.add('ready');
+    this.frame(0);
+  }
+  setColor(key, i = null) { this.parts.forEach((m, j) => { if (i === null || i === j) m.userData.target.set(tint(key)); }); }
+  resize() {
+    const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return;
+    this.w = w; this.h = h;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.fit();
+    if (this.ready) this.frame(0);
+  }
+  fit() {
+    if (!this.dims || !this.w) return;
+    const c = this.camera, { h, r } = this.dims, el = 0.4;
+    const fv = c.fov * Math.PI / 180, fh = 2 * Math.atan(Math.tan(fv / 2) * c.aspect);
+    const hv = (h * Math.cos(el) + 2 * r * Math.sin(el)) / 2;
+    const d = Math.max(hv / Math.tan(fv / 2), r / Math.tan(fh / 2)) / this.fill + r;
+    c.position.set(0, Math.sin(el) * d, Math.cos(el) * d);
+    c.lookAt(0, 0, 0);
+    c.near = d / 50; c.far = d * 6;
+    c.updateProjectionMatrix();
+    this.pxPerMm = this.h / (2 * d * Math.tan(fv / 2));
+  }
+  bindDrag() {
+    const el = this.el; let sx = 0, sy = 0, lx = 0, lt = 0, moved = 0, id = null;
+    el.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      id = e.pointerId; this.drag = true; sx = lx = e.clientX; sy = e.clientY; lt = performance.now(); moved = 0; this.vel = 0; el._dragged = false;
+      try { el.setPointerCapture(id); } catch (_) {}
+    });
+    el.addEventListener('pointermove', e => {
+      if (!this.drag || e.pointerId !== id) return;
+      const now = performance.now(), dx = e.clientX - lx; lx = e.clientX;
+      moved = Math.max(moved, Math.hypot(e.clientX - sx, e.clientY - sy));
+      this.rot += dx * 0.01;
+      this.vel = clamp(dx * 0.01 / Math.max(0.008, (now - lt) / 1000), -6, 6); lt = now;
+      if (e.pointerType === 'mouse') this.tiltTo = clamp((e.clientY - sy) * 0.003, -0.35, 0.35);
+    });
+    const end = e => {
+      if (!this.drag || e.pointerId !== id) return;
+      this.drag = false; this.tiltTo = 0; el._dragged = moved >= 6;
+      if (performance.now() - lt > 90) this.vel = 0;
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+  frame(dt) {
+    if (!this.dims) return;
+    if (!this.drag) { this.vel *= Math.pow(0.06, dt); this.rot += (AUTO + this.vel) * dt; }
+    this.tilt += (this.tiltTo - this.tilt) * (1 - Math.pow(0.02, dt));
+    this.scale += (this.scaleTo - this.scale) * (1 - Math.pow(0.01, dt));
+    this.pivot.rotation.set(this.tilt, this.rot, 0);
+    this.content.scale.setScalar(this.scale);
+    this.content.position.y = -this.dims.h / 2;
+    const ck = 1 - Math.pow(0.012, dt);
+    const lh = Math.max(0.2, Math.ceil(3.2 / ((this.pxPerMm || 4) * this.scale) / 0.2) * 0.2);
+    for (const m of this.parts) { m.material.color.lerp(m.userData.target, ck); m.material.userData.layer.value = lh; }
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+function tick(now) {
+  const dt = Math.min(0.05, (now - (tick.t || now)) / 1000); tick.t = now;
+  if (!document.hidden) for (const v of views) {
+    if (v.ready) { if (v.visible && (!modalOpen || v.modal)) v.frame(dt); }
+    else if (v.pending.length) v.bar.style.transform = `scaleX(${v.pending.reduce((a, e) => a + e.progress, 0) / v.pending.length})`;
+  }
+  const files = [...cache.values()].filter(e => e.stl), load = $('#load');
+  if (files.length) {
+    load.style.transform = `scaleX(${files.reduce((a, e) => a + e.progress, 0) / files.length})`;
+    load.classList.toggle('done', files.every(e => e.done));
+  }
+  requestAnimationFrame(tick);
+}
+
+async function init3D() {
+  const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (_) { return false; } })();
+  const fail = msg => $$('.view').forEach(v => { v.classList.add('ready'); v.dataset.note = msg; });
+  if (!gl) return fail('3D preview needs WebGL, which this browser has turned off.');
+  try {
+    let L, U;
+    [T, L, U] = await Promise.all([import('three'), import('three/addons/loaders/STLLoader.js'), import('three/addons/utils/BufferGeometryUtils.js')]);
+    STLLoader = L.STLLoader; creased = U.toCreasedNormals;
+  } catch (err) { console.warn(err); return fail('The 3D library did not load. Check the connection and reload.'); }
+
+  const hero = new View($('#heroView'), { fill: 0.9 });
+  const cards = new Map();
+  for (const p of PRODUCTS) {
+    const el = $(`[data-id="${CSS.escape(p.id)}"] .cview`, grid);
+    cards.set(p.id, new View(el, { fill: 0.8 }));
+  }
+  hero.show(HERO.map(h => ({ p: byId.get(h.id), color: h.color, y: h.y })));
+  for (const p of PRODUCTS) cards.get(p.id).show([{ p, color: pick[p.id].color }]);
+  const dv = new View($('#dView'), { fill: 0.82, observe: false });
+  dv.modal = true; dv.visible = false;
+  const scaleOf = id => { const p = byId.get(id), max = Math.max(...Object.values(p.sizes).map(z => z.scale || 1)); return (p.sizes[pick[id].size].scale || 1) / max; };
+
+  G = {
+    sync(id) {
+      cards.get(id)?.setColor(pick[id].color);
+      if (id === dId) { dv.setColor(pick[id].color); dv.scaleTo = scaleOf(id); }
+    },
+    detail(id) {
+      const p = byId.get(id);
+      dv.scale = dv.scaleTo = scaleOf(id);
+      dv.rot = cards.get(id)?.rot ?? 0;
+      dv.show([{ p, color: pick[id].color }]);
+    },
+    modal(open) { modalOpen = open; dv.visible = open; },
+  };
+  if (dId) { G.detail(dId); G.modal(stack.some(s => s.el === detail)); }
+  requestAnimationFrame(tick);
+}
+init3D();
+</script>
+</body>
+</html>
